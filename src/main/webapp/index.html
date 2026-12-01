@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f6f1" />
+    <title>StockPilot | Inventory</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="StockPilot home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>StockPilot</span>
+      </a>
+      <div class="topbar-tools">
+        <div class="account-controls" id="account-controls" hidden>
+          <span class="role-label" id="role-label"></span>
+          <span class="account-name" id="account-name"></span>
+          <button class="sign-out-button" id="sign-out" type="button">
+            Sign out
+          </button>
+        </div>
+        <div
+          class="connection"
+          id="connection-status"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          Checking connection
+        </div>
+      </div>
+    </header>
+
+    <div class="app-layout">
+      <aside class="sidebar" aria-label="Main navigation">
+        <p class="sidebar-label">Workspace</p>
+        <nav class="navigation">
+          <button
+            class="nav-link is-active"
+            type="button"
+            data-view="products"
+            aria-current="page"
+          >
+            <span class="nav-icon" aria-hidden="true">▦</span> Products
+          </button>
+          <button class="nav-link" type="button" data-view="categories">
+            <span class="nav-icon" aria-hidden="true">◫</span> Categories
+          </button>
+          <button class="nav-link" type="button" data-view="movements">
+            <span class="nav-icon" aria-hidden="true">↕</span> Movements
+          </button>
+        </nav>
+        <div class="sidebar-foot">INVENTORY OVERVIEW</div>
+      </aside>
+
+      <main class="content">
+        <section
+          class="view is-visible"
+          id="products-view"
+          aria-labelledby="page-title"
+        >
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">STOCK CONTROL</p>
+              <h1 id="page-title">Products</h1>
+              <p class="page-subtitle">
+                A live view of items across your inventory.
+              </p>
+            </div>
+            <span class="read-only-label">INVENTORY</span>
+          </div>
+          <details class="create-panel manager-only" id="create-product-panel">
+            <summary>
+              <span class="create-plus" aria-hidden="true">+</span> New product
+            </summary>
+            <form id="create-product-form" novalidate>
+              <div class="form-grid">
+                <label class="form-field" for="product-sku">
+                  <span>SKU</span>
+                  <input
+                    id="product-sku"
+                    name="sku"
+                    autocomplete="off"
+                    required
+                    minlength="3"
+                    maxlength="20"
+                    pattern="[A-Z0-9-]+"
+                    aria-describedby="error-sku"
+                  />
+                  <small class="field-error" id="error-sku"></small>
+                </label>
+                <label class="form-field" for="product-name">
+                  <span>Product name</span>
+                  <input
+                    id="product-name"
+                    name="name"
+                    required
+                    minlength="3"
+                    maxlength="100"
+                    aria-describedby="error-name"
+                  />
+                  <small class="field-error" id="error-name"></small>
+                </label>
+                <label class="form-field" for="product-category">
+                  <span>Category</span>
+                  <select
+                    id="product-category"
+                    name="categoryId"
+                    required
+                    aria-describedby="error-categoryId"
+                  >
+                    <option value="">Select a category</option>
+                  </select>
+                  <small class="field-error" id="error-categoryId"></small>
+                </label>
+                <label class="form-field" for="product-reorder-level">
+                  <span>Reorder level</span>
+                  <input
+                    id="product-reorder-level"
+                    name="reorderLevel"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value="5"
+                    required
+                    aria-describedby="error-reorderLevel"
+                  />
+                  <small class="field-error" id="error-reorderLevel"></small>
+                </label>
+                <label class="form-field" for="product-unit-price">
+                  <span>Unit price</span>
+                  <input
+                    id="product-unit-price"
+                    name="unitPrice"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    aria-describedby="error-unitPrice"
+                  />
+                  <small class="field-error" id="error-unitPrice"></small>
+                </label>
+              </div>
+              <div class="form-actions">
+                <p
+                  id="form-message"
+                  class="form-message"
+                  role="status"
+                  aria-live="polite"
+                ></p>
+                <button class="primary-button" type="submit">
+                  Create product
+                </button>
+              </div>
+            </form>
+          </details>
+          <div class="summary-row" aria-label="Inventory summary">
+            <div class="summary-item">
+              <span class="summary-number" id="product-count">—</span
+              ><span>Products</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-number" id="low-stock-count">—</span
+              ><span>Need attention</span>
+            </div>
+          </div>
+          <div class="filter-bar" aria-label="Product filters">
+            <label class="filter-control" for="category-filter">
+              <span>Category</span>
+              <select id="category-filter">
+                <option value="">All categories</option>
+              </select>
+            </label>
+            <label class="toggle-control" for="low-stock-filter">
+              <input id="low-stock-filter" type="checkbox" />
+              <span>Low stock only</span>
+            </label>
+          </div>
+          <div class="table-heading">
+            <h2>All products</h2>
+            <span id="products-result-count" class="result-count"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">SKU</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">In stock</th>
+                  <th scope="col">Unit price</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">
+                    <span class="visually-hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="products-table">
+                <tr>
+                  <td colspan="7" class="empty-state">Loading products...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <section
+            class="detail-panel"
+            id="product-detail"
+            aria-labelledby="detail-title"
+            hidden
+          >
+            <div class="detail-heading">
+              <div>
+                <p class="eyebrow">PRODUCT HISTORY</p>
+                <h2 id="detail-title">Product</h2>
+                <p class="detail-meta" id="detail-meta"></p>
+              </div>
+              <button
+                class="icon-button"
+                id="close-detail"
+                type="button"
+                aria-label="Close product detail"
+                title="Close"
+              >
+                ×
+              </button>
+            </div>
+            <form id="movement-form" novalidate>
+              <div class="movement-form-grid">
+                <label class="form-field" for="movement-type">
+                  <span>Movement</span>
+                  <select
+                    id="movement-type"
+                    name="movementType"
+                    required
+                    aria-describedby="error-movementType"
+                  >
+                    <option value="IN">IN · Add stock</option>
+                    <option value="OUT">OUT · Remove stock</option>
+                    <option value="ADJUST">
+                      ADJUST · Set on-hand quantity
+                    </option>
+                  </select>
+                  <small class="field-error" id="error-movementType"></small>
+                </label>
+                <label class="form-field" for="movement-quantity">
+                  <span>Quantity</span>
+                  <input
+                    id="movement-quantity"
+                    name="quantity"
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                    aria-describedby="error-quantity"
+                  />
+                  <small class="field-error" id="error-quantity"></small>
+                </label>
+                <label
+                  class="form-field movement-note-field"
+                  for="movement-note"
+                >
+                  <span>Note <span class="optional-label">OPTIONAL</span></span>
+                  <input
+                    id="movement-note"
+                    name="note"
+                    maxlength="200"
+                    aria-describedby="error-note"
+                  />
+                  <small class="field-error" id="error-note"></small>
+                </label>
+              </div>
+              <div class="form-actions">
+                <p
+                  id="movement-message"
+                  class="form-message"
+                  role="status"
+                  aria-live="polite"
+                ></p>
+                <button class="primary-button" type="submit">
+                  Record movement
+                </button>
+              </div>
+            </form>
+            <div class="table-heading history-heading">
+              <h3>Movement history</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Quantity</th>
+                    <th scope="col">Note</th>
+                  </tr>
+                </thead>
+                <tbody id="product-movements-table">
+                  <tr>
+                    <td colspan="4" class="empty-state">
+                      Select a product to see its history.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section
+          class="view"
+          id="categories-view"
+          aria-labelledby="categories-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">STOCK CONTROL</p>
+              <h1 id="categories-title">Categories</h1>
+              <p class="page-subtitle">
+                Browse the groups used to organize products.
+              </p>
+            </div>
+            <span class="read-only-label">MANAGE</span>
+          </div>
+          <div class="table-heading">
+            <h2>All categories</h2>
+            <span id="categories-result-count" class="result-count"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">
+                    <span class="visually-hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="categories-table">
+                <tr>
+                  <td colspan="3" class="empty-state">Loading categories...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section
+          class="view"
+          id="movements-view"
+          aria-labelledby="movements-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">STOCK CONTROL</p>
+              <h1 id="movements-title">Movements</h1>
+              <p class="page-subtitle">
+                Recent stock activity across your inventory.
+              </p>
+            </div>
+            <span class="read-only-label">READ ONLY</span>
+          </div>
+          <div class="table-heading">
+            <h2>Recent activity</h2>
+            <div class="table-heading-tools">
+              <label
+                class="filter-control compact-filter"
+                for="movement-filter"
+              >
+                <span>Type</span>
+                <select id="movement-filter">
+                  <option value="">All types</option>
+                  <option value="IN">IN</option>
+                  <option value="OUT">OUT</option>
+                  <option value="ADJUST">ADJUST</option>
+                </select>
+              </label>
+              <span id="movements-result-count" class="result-count"></span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Product</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Quantity</th>
+                  <th scope="col">Note</th>
+                </tr>
+              </thead>
+              <tbody id="movements-table">
+                <tr>
+                  <td colspan="5" class="empty-state">Loading movements...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <p class="page-error" id="page-error" role="alert" hidden></p>
+      </main>
+    </div>
+
+    <dialog
+      class="edit-dialog manager-only"
+      id="product-edit-dialog"
+      aria-labelledby="product-edit-title"
+    >
+      <form id="product-edit-form" novalidate>
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">PRODUCT SETTINGS</p>
+            <h2 id="product-edit-title">Edit product</h2>
+          </div>
+          <button
+            class="icon-button"
+            type="button"
+            data-close-dialog
+            aria-label="Close dialog"
+          >
+            ×
+          </button>
+        </div>
+        <div class="form-grid">
+          <label class="form-field" for="edit-product-sku"
+            ><span>SKU</span
+            ><input
+              id="edit-product-sku"
+              name="sku"
+              required
+              minlength="3"
+              maxlength="20"
+              aria-describedby="edit-error-sku" /><small
+              class="field-error"
+              id="edit-error-sku"
+            ></small
+          ></label>
+          <label class="form-field" for="edit-product-name"
+            ><span>Name</span
+            ><input
+              id="edit-product-name"
+              name="name"
+              required
+              minlength="3"
+              maxlength="100"
+              aria-describedby="edit-error-name" /><small
+              class="field-error"
+              id="edit-error-name"
+            ></small
+          ></label>
+          <label class="form-field" for="edit-product-category"
+            ><span>Category</span
+            ><select
+              id="edit-product-category"
+              name="categoryId"
+              required
+              aria-describedby="edit-error-categoryId"
+            ></select
+            ><small class="field-error" id="edit-error-categoryId"></small
+          ></label>
+          <label class="form-field" for="edit-product-reorder"
+            ><span>Reorder level</span
+            ><input
+              id="edit-product-reorder"
+              name="reorderLevel"
+              type="number"
+              min="0"
+              step="1"
+              required
+              aria-describedby="edit-error-reorderLevel" /><small
+              class="field-error"
+              id="edit-error-reorderLevel"
+            ></small
+          ></label>
+          <label class="form-field" for="edit-product-price"
+            ><span>Unit price</span
+            ><input
+              id="edit-product-price"
+              name="unitPrice"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              aria-describedby="edit-error-unitPrice" /><small
+              class="field-error"
+              id="edit-error-unitPrice"
+            ></small
+          ></label>
+          <label class="form-field" for="edit-product-active"
+            ><span>Availability</span
+            ><select id="edit-product-active" name="active">
+              <option value="true">Active</option>
+              <option value="false">Inactive</option></select
+            ><small class="field-error"></small
+          ></label>
+        </div>
+        <p
+          class="dialog-message"
+          id="product-edit-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <div class="dialog-actions">
+          <button class="secondary-button" type="button" data-close-dialog>
+            Cancel</button
+          ><button class="primary-button" type="submit">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      class="edit-dialog category-dialog manager-only"
+      id="category-edit-dialog"
+      aria-labelledby="category-edit-title"
+    >
+      <form id="category-edit-form" novalidate>
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">CATEGORY SETTINGS</p>
+            <h2 id="category-edit-title">Edit category</h2>
+          </div>
+          <button
+            class="icon-button"
+            type="button"
+            data-close-dialog
+            aria-label="Close dialog"
+          >
+            ×
+          </button>
+        </div>
+        <div class="category-edit-fields">
+          <label class="form-field" for="edit-category-name"
+            ><span>Name</span
+            ><input
+              id="edit-category-name"
+              name="name"
+              required
+              minlength="2"
+              maxlength="60"
+              aria-describedby="category-error-name" /><small
+              class="field-error"
+              id="category-error-name"
+            ></small
+          ></label>
+          <label class="form-field" for="edit-category-description"
+            ><span>Description</span
+            ><textarea
+              id="edit-category-description"
+              name="description"
+              maxlength="200"
+              rows="3"
+              aria-describedby="category-error-description"
+            ></textarea
+            ><small class="field-error" id="category-error-description"></small
+          ></label>
+        </div>
+        <p
+          class="dialog-message"
+          id="category-edit-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <div class="dialog-actions">
+          <button class="secondary-button" type="button" data-close-dialog>
+            Cancel</button
+          ><button class="primary-button" type="submit">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
+      <form id="login-form" novalidate>
+        <div class="auth-brand">
+          <span class="brand-mark" aria-hidden="true">S</span
+          ><span>StockPilot</span>
+        </div>
+        <p class="eyebrow">INVENTORY WORKSPACE</p>
+        <h1 id="auth-title">Sign in</h1>
+        <p class="auth-subtitle">Use your assigned StockPilot account.</p>
+        <label class="form-field" for="login-username"
+          ><span>Username</span
+          ><input
+            id="login-username"
+            name="username"
+            autocomplete="username"
+            required
+            aria-describedby="login-error-credentials login-error-username" /><small
+            class="field-error"
+            id="login-error-username"
+          ></small
+        ></label>
+        <label class="form-field" for="login-password"
+          ><span>Password</span
+          ><input
+            id="login-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            aria-describedby="login-error-credentials login-error-password" /><small
+            class="field-error"
+            id="login-error-password"
+          ></small
+        ></label>
+        <p
+          class="dialog-message"
+          id="login-error-credentials"
+          role="alert"
+          aria-live="polite"
+        ></p>
+        <button class="primary-button" type="submit">Sign in</button>
+      </form>
+    </dialog>
+  </body>
+</html>
